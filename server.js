@@ -22,7 +22,14 @@ let tasks = [
 
 // List all tasks
 app.get('/tasks', (req, res) => {
-  res.json(tasks);
+  const { done } = req.query;
+  if (done === undefined) {
+    return res.json(tasks);
+  }
+  if (done !== 'true' && done !== 'false') {
+    return res.status(400).json({ error: "done must be 'true' or 'false'" });
+  }
+  res.json(tasks.filter((t) => t.done === (done === 'true')));
 });
 
 // Get one task by id
