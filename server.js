@@ -1,6 +1,8 @@
-import 'dotenv/config';
 import express from 'express';
 import morgan from 'morgan';
+import { loadConfig } from './config/db.js';
+
+const { port: PORT } = loadConfig();
 
 // Logs each incoming request as: [timestamp] METHOD path
 function requestTimer(req, res, next) {
@@ -12,7 +14,6 @@ const app = express();
 app.use(morgan('dev'));
 app.use(requestTimer);
 app.use(express.json());
-const PORT = process.env.PORT || 4000;
 
 app.get('/api/hello', (req, res) => {
   res.json({ message: 'hello' });
