@@ -1,0 +1,72 @@
+import 'dotenv/config';
+import express from 'express';
+
+const app = express();
+app.use(express.json());
+const PORT = process.env.PORT || 4000;
+
+app.get('/api/hello', (req, res) => {
+  res.json({ message: 'hello' });
+});
+
+app.get('/api/time', (req, res) => {
+  res.json({ now: new Date().toISOString() });
+});
+
+// In-memory data store; resets every time the server restarts
+let tasks = [
+  { id: 1, title: 'Buy groceries', done: false },
+  { id: 2, title: 'Walk the dog', done: true },
+  { id: 3, title: 'Finish Express homework', done: false },
+];
+
+// List all tasks
+app.get('/tasks', (req, res) => {
+  res.json(tasks);
+});
+
+// Get one task by id
+app.get('/tasks/:id', (req, res) => {
+  const task = tasks.find((t) => t.id === Number(req.params.id));
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  res.json(task);
+});
+
+// Create a task from the request body
+app.post('/tasks', (req, res) => {
+  const { title, done = false } = req.body ?? {};
+  if (typeof title !== 'string' || title.trim() === '') {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+  const task = { id: Date.now(), title, done };
+  tasks.push(task);
+  res.status(201).json(task);
+});
+
+// Update a task by id
+app.put('/tasks/:id', (req, res) => {
+  const task = tasks.find((t) => t.id === Number(req.params.id));
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  const { title, done } = req.body ?? {};
+  if (title !== undefined) task.title = title;
+  if (done !== undefined) task.done = done;
+  res.json(task);
+});
+
+// Delete a task by id
+app.delete('/tasks/:id', (req, res) => {
+  const task = tasks.find((t) => t.id === Number(req.params.id));
+  if (!task) {
+    return res.status(404).json({ error: 'Task not found' });
+  }
+  tasks = tasks.filter((t) => t.id !== task.id);
+  res.json({ message: 'Task deleted', task });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});

@@ -1,0 +1,5 @@
+# Dependencies (reinstalled with npm install)
+node_modules/
+
+# Secrets and environment variables
+.env
