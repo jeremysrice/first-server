@@ -83,6 +83,13 @@ app.delete('/tasks/:id', (req, res) => {
   res.json({ message: 'Task deleted', task });
 });
 
+// Error handler: must stay after all routes. Logs the full error
+// on the server but sends the caller only a generic message.
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Something went wrong. Please try again later.' });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });
