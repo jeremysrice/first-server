@@ -34,10 +34,20 @@ router.get('/:id', async (req, res) => {
 // Create a task from the request body
 router.post('/', async (req, res) => {
   const { title } = req.body ?? {};
-  if (typeof title !== 'string' || title.trim() === '') {
+  if (title === undefined || title === null) {
     return res.status(400).json({ error: 'Title is required' });
   }
-  const task = await Task.create(req.body);
+  if (typeof title !== 'string') {
+    return res.status(400).json({ error: 'Title must be a string' });
+  }
+  const trimmedLength = title.trim().length;
+  if (trimmedLength < 1) {
+    return res.status(400).json({ error: 'Title cannot be empty' });
+  }
+  if (trimmedLength > 200) {
+    return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
+  }
+  const task = await Task.create({ title: title.trim() });
   res.status(201).json(task);
 });
 
