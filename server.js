@@ -1,11 +1,12 @@
 import express from 'express';
 import morgan from 'morgan';
-import { loadConfig } from './config/db.js';
+import { loadConfig, connectDB } from './config/db.js';
 import { requestTimer } from './middleware/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import tasksRouter from './routes/tasks.js';
 
 const { port: PORT } = loadConfig();
+connectDB();
 
 const app = express();
 app.use(morgan('dev'));
