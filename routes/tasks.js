@@ -43,23 +43,19 @@ router.post('/', async (req, res) => {
 
 // Update a task by id
 router.put('/:id', async (req, res) => {
-  const task = tasks.find((t) => t.id === Number(req.params.id));
+  const task = await Task.findByIdAndUpdate(req.params.id, req.body ?? {}, { returnDocument: 'after' });
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
   }
-  const { title, done } = req.body ?? {};
-  if (title !== undefined) task.title = title;
-  if (done !== undefined) task.done = done;
   res.json(task);
 });
 
 // Delete a task by id
 router.delete('/:id', async (req, res) => {
-  const task = tasks.find((t) => t.id === Number(req.params.id));
+  const task = await Task.findByIdAndDelete(req.params.id);
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
   }
-  tasks = tasks.filter((t) => t.id !== task.id);
   res.json({ message: 'Task deleted', task });
 });
 
