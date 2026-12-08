@@ -1,4 +1,5 @@
 import express from 'express';
+import Task from '../models/Task.js';
 
 const router = express.Router();
 
@@ -10,7 +11,7 @@ let tasks = [
 ];
 
 // List all tasks
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { done } = req.query;
   if (done === undefined) {
     return res.json(tasks);
@@ -22,7 +23,7 @@ router.get('/', (req, res) => {
 });
 
 // Get one task by id
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   const task = tasks.find((t) => t.id === Number(req.params.id));
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
@@ -31,7 +32,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Create a task from the request body
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
   const { title, done = false } = req.body ?? {};
   if (typeof title !== 'string' || title.trim() === '') {
     return res.status(400).json({ error: 'Title is required' });
@@ -42,7 +43,7 @@ router.post('/', (req, res) => {
 });
 
 // Update a task by id
-router.put('/:id', (req, res) => {
+router.put('/:id', async (req, res) => {
   const task = tasks.find((t) => t.id === Number(req.params.id));
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
@@ -54,7 +55,7 @@ router.put('/:id', (req, res) => {
 });
 
 // Delete a task by id
-router.delete('/:id', (req, res) => {
+router.delete('/:id', async (req, res) => {
   const task = tasks.find((t) => t.id === Number(req.params.id));
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
