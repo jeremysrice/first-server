@@ -53,7 +53,23 @@ router.post('/', async (req, res) => {
 
 // Update a task by id
 router.put('/:id', async (req, res) => {
-  const task = await Task.findByIdAndUpdate(req.params.id, req.body ?? {}, { returnDocument: 'after' });
+  const { title } = req.body ?? {};
+  if (title !== undefined) {
+    if (typeof title !== 'string') {
+      return res.status(400).json({ error: 'Title must be a string' });
+    }
+    const trimmedLength = title.trim().length;
+    if (trimmedLength < 1) {
+      return res.status(400).json({ error: 'Title cannot be empty' });
+    }
+    if (trimmedLength > 200) {
+      return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
+    }
+  }
+  const task = await Task.findByIdAndUpdate(req.params.id, req.body ?? {}, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
   }
