@@ -12,14 +12,14 @@ let tasks = [
 
 // List all tasks
 router.get('/', async (req, res) => {
-  const { done } = req.query;
+  const { done, sort = '-createdAt' } = req.query;
   if (done === undefined) {
-    return res.json(await Task.find());
+    return res.json(await Task.find().sort(sort));
   }
   if (done !== 'true' && done !== 'false') {
     return res.status(400).json({ error: "done must be 'true' or 'false'" });
   }
-  res.json(await Task.find({ done }));
+  res.json(await Task.find({ done }).sort(sort));
 });
 
 // Get one task by id
