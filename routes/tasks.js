@@ -53,7 +53,7 @@ router.post('/', async (req, res) => {
 
 // Update a task by id
 router.put('/:id', async (req, res) => {
-  const { title } = req.body ?? {};
+  const { title, done } = req.body ?? {};
   if (title !== undefined) {
     if (typeof title !== 'string') {
       return res.status(400).json({ error: 'Title must be a string' });
@@ -66,7 +66,10 @@ router.put('/:id', async (req, res) => {
       return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
     }
   }
-  const task = await Task.findByIdAndUpdate(req.params.id, req.body ?? {}, {
+  const update = {};
+  if (title !== undefined) update.title = title.trim();
+  if (typeof done === 'boolean') update.done = done;
+  const task = await Task.findByIdAndUpdate(req.params.id, update, {
     returnDocument: 'after',
     runValidators: true,
   });
