@@ -14,17 +14,17 @@ let tasks = [
 router.get('/', async (req, res) => {
   const { done } = req.query;
   if (done === undefined) {
-    return res.json(tasks);
+    return res.json(await Task.find());
   }
   if (done !== 'true' && done !== 'false') {
     return res.status(400).json({ error: "done must be 'true' or 'false'" });
   }
-  res.json(tasks.filter((t) => t.done === (done === 'true')));
+  res.json(await Task.find({ done }));
 });
 
 // Get one task by id
 router.get('/:id', async (req, res) => {
-  const task = tasks.find((t) => t.id === Number(req.params.id));
+  const task = await Task.findById(req.params.id);
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
   }
@@ -33,12 +33,11 @@ router.get('/:id', async (req, res) => {
 
 // Create a task from the request body
 router.post('/', async (req, res) => {
-  const { title, done = false } = req.body ?? {};
+  const { title } = req.body ?? {};
   if (typeof title !== 'string' || title.trim() === '') {
     return res.status(400).json({ error: 'Title is required' });
   }
-  const task = { id: Date.now(), title, done };
-  tasks.push(task);
+  const task = await Task.create(req.body);
   res.status(201).json(task);
 });
 
