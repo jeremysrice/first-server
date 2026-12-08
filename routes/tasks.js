@@ -13,13 +13,18 @@ let tasks = [
 // List all tasks
 router.get('/', async (req, res) => {
   const { done, sort = '-createdAt' } = req.query;
+  const parsedPage = parseInt(req.query.page, 10);
+  const parsedLimit = parseInt(req.query.limit, 10);
+  const page = parsedPage >= 1 ? parsedPage : 1;
+  const limit = parsedLimit >= 1 ? Math.min(parsedLimit, 100) : 20;
+  const skip = (page - 1) * limit;
   if (done === undefined) {
-    return res.json(await Task.find().sort(sort));
+    return res.json(await Task.find().sort(sort).limit(limit).skip(skip));
   }
   if (done !== 'true' && done !== 'false') {
     return res.status(400).json({ error: "done must be 'true' or 'false'" });
   }
-  res.json(await Task.find({ done }).sort(sort));
+  res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip));
 });
 
 // Get one task by id
