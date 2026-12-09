@@ -1,10 +1,11 @@
 import express from 'express';
 import User from '../models/User.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
 // List all users
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     res.json(await User.find());
   } catch (err) {
@@ -21,7 +22,7 @@ router.get('/', async (req, res) => {
 });
 
 // Create a user from name and email only
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   const { name, email } = req.body ?? {};
 
   if (name === undefined || name === null) {

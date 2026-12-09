@@ -12,7 +12,7 @@ let tasks = [
 ];
 
 // List all tasks
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   const { done, sort = '-createdAt' } = req.query;
   const parsedPage = parseInt(req.query.page, 10);
   const parsedLimit = parseInt(req.query.limit, 10);
@@ -41,7 +41,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get one task by id
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   try {
     const task = await Task.findById(req.params.id).populate('owner');
     if (!task) {
@@ -94,7 +94,7 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // Update a task by id
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   const { title, done } = req.body ?? {};
   if (title !== undefined) {
     if (typeof title !== 'string') {
@@ -134,7 +134,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete a task by id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, async (req, res) => {
   try {
     const task = await Task.findByIdAndDelete(req.params.id);
     if (!task) {
