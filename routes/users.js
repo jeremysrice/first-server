@@ -1,0 +1,39 @@
+import express from 'express';
+import User from '../models/User.js';
+
+const router = express.Router();
+
+// List all users
+router.get('/', async (req, res) => {
+  res.json(await User.find());
+});
+
+// Create a user from name and email only
+router.post('/', async (req, res) => {
+  const { name, email } = req.body ?? {};
+
+  if (name === undefined || name === null) {
+    return res.status(400).json({ error: 'Name is required' });
+  }
+  if (typeof name !== 'string') {
+    return res.status(400).json({ error: 'Name must be a string' });
+  }
+  if (name.trim().length < 1) {
+    return res.status(400).json({ error: 'Name cannot be empty' });
+  }
+
+  if (email === undefined || email === null) {
+    return res.status(400).json({ error: 'Email is required' });
+  }
+  if (typeof email !== 'string') {
+    return res.status(400).json({ error: 'Email must be a string' });
+  }
+  if (email.trim().length < 1) {
+    return res.status(400).json({ error: 'Email cannot be empty' });
+  }
+
+  const user = await User.create({ name: name.trim(), email: email.trim() });
+  res.status(201).json(user);
+});
+
+export default router;

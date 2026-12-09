@@ -4,6 +4,7 @@ import { loadConfig, connectDB } from './config/db.js';
 import { requestTimer } from './middleware/logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import tasksRouter from './routes/tasks.js';
+import usersRouter from './routes/users.js';
 
 const { port: PORT } = loadConfig();
 connectDB();
@@ -22,6 +23,7 @@ app.get('/api/time', (req, res) => {
 });
 
 app.use('/tasks', tasksRouter);
+app.use('/users', usersRouter);
 
 // Error handler: must stay after all routes
 app.use(errorHandler);
