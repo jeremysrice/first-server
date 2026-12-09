@@ -21,12 +21,12 @@ router.get('/', requireAuth, async (req, res) => {
   const skip = (page - 1) * limit;
   try {
     if (done === undefined) {
-      return res.json(await Task.find().sort(sort).limit(limit).skip(skip).populate('owner'));
+      return res.json(await Task.find({ owner: req.user.sub }).sort(sort).limit(limit).skip(skip).populate('owner'));
     }
     if (done !== 'true' && done !== 'false') {
       return res.status(400).json({ error: "done must be 'true' or 'false'" });
     }
-    res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip).populate('owner'));
+    res.json(await Task.find({ done, owner: req.user.sub }).sort(sort).limit(limit).skip(skip).populate('owner'));
   } catch (err) {
     if (err.name === 'ValidationError') {
       const message = Object.values(err.errors).map((e) => e.message).join(', ');
@@ -47,6 +47,10 @@ router.get('/:id', requireAuth, async (req, res) => {
     if (!task) {
       return res.status(404).json({ error: 'Task not found' });
     }
+    // owner is populated, so compare its _id; a deleted owner (null) is not a match
+    if (task.owner?._id?.toString() !== req.user.sub) {
+      return res.status(403).json({ error: 'Not allowed' });
+    }
     res.json(task);
   } catch (err) {
     if (err.name === 'ValidationError') {
@@ -63,7 +67,8 @@ router.get('/:id', requireAuth, async (req, res) => {
 
 // Create a task from the request body
 router.post('/', requireAuth, async (req, res) => {
-  const { title, owner } = req.body ?? {};
+  // owner comes from the verified token, never from the request body
+  const { title } = req.body ?? {};
   if (title === undefined || title === null) {
     return res.status(400).json({ error: 'Title is required' });
   }
@@ -78,7 +83,7 @@ router.post('/', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
   }
   try {
-    const task = await Task.create({ title: title.trim(), owner });
+    const task = await Task.create({ title: title.trim(), owner: req.user.sub });
     res.status(201).json(task);
   } catch (err) {
     if (err.name === 'ValidationError') {
