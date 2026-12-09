@@ -19,17 +19,17 @@ router.get('/', async (req, res) => {
   const limit = parsedLimit >= 1 ? Math.min(parsedLimit, 100) : 20;
   const skip = (page - 1) * limit;
   if (done === undefined) {
-    return res.json(await Task.find().sort(sort).limit(limit).skip(skip));
+    return res.json(await Task.find().sort(sort).limit(limit).skip(skip).populate('owner'));
   }
   if (done !== 'true' && done !== 'false') {
     return res.status(400).json({ error: "done must be 'true' or 'false'" });
   }
-  res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip));
+  res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip).populate('owner'));
 });
 
 // Get one task by id
 router.get('/:id', async (req, res) => {
-  const task = await Task.findById(req.params.id);
+  const task = await Task.findById(req.params.id).populate('owner');
   if (!task) {
     return res.status(404).json({ error: 'Task not found' });
   }
@@ -38,7 +38,7 @@ router.get('/:id', async (req, res) => {
 
 // Create a task from the request body
 router.post('/', async (req, res) => {
-  const { title } = req.body ?? {};
+  const { title, owner } = req.body ?? {};
   if (title === undefined || title === null) {
     return res.status(400).json({ error: 'Title is required' });
   }
@@ -52,7 +52,7 @@ router.post('/', async (req, res) => {
   if (trimmedLength > 200) {
     return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
   }
-  const task = await Task.create({ title: title.trim() });
+  const task = await Task.create({ title: title.trim(), owner });
   res.status(201).json(task);
 });
 
