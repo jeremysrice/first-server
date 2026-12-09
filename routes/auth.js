@@ -1,4 +1,6 @@
 import express from 'express';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 const router = express.Router();
@@ -61,6 +63,53 @@ router.post('/signup', async (req, res) => {
       const message = Object.values(err.errors).map((e) => e.message).join(', ');
       return res.status(400).json({ error: message });
     }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
+});
+
+// Log in with email and password, and get back a JWT
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body ?? {};
+
+  // Strings only: this also stops objects like { "$gt": "" } reaching the query
+  if (typeof email !== 'string' || typeof password !== 'string' || email.trim() === '' || password === '') {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+
+  // Same normalization as signup, so the lookup matches the stored email
+  const normalizedEmail = email.trim().toLowerCase();
+
+  try {
+    const user = await User.findOne({ email: normalizedEmail });
+    // Users created before passwords existed have none, so they can't log in
+    if (!user || !user.password) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.password);
+    if (!passwordMatches) {
+      // Same message as above, so callers can't tell which part was wrong
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const token = jwt.sign(
+      { sub: user._id.toString(), email: user.email, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    // Build the user object by hand so the password hash is never sent
+    res.status(200).json({
+      token,
+      user: {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+      },
+    });
+  } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Something went wrong' });
   }
