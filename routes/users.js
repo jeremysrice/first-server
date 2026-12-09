@@ -5,7 +5,19 @@ const router = express.Router();
 
 // List all users
 router.get('/', async (req, res) => {
-  res.json(await User.find());
+  try {
+    res.json(await User.find());
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
 });
 
 // Create a user from name and email only
@@ -32,8 +44,20 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Email cannot be empty' });
   }
 
-  const user = await User.create({ name: name.trim(), email: email.trim() });
-  res.status(201).json(user);
+  try {
+    const user = await User.create({ name: name.trim(), email: email.trim() });
+    res.status(201).json(user);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
 });
 
 export default router;

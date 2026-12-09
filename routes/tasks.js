@@ -18,22 +18,46 @@ router.get('/', async (req, res) => {
   const page = parsedPage >= 1 ? parsedPage : 1;
   const limit = parsedLimit >= 1 ? Math.min(parsedLimit, 100) : 20;
   const skip = (page - 1) * limit;
-  if (done === undefined) {
-    return res.json(await Task.find().sort(sort).limit(limit).skip(skip).populate('owner'));
+  try {
+    if (done === undefined) {
+      return res.json(await Task.find().sort(sort).limit(limit).skip(skip).populate('owner'));
+    }
+    if (done !== 'true' && done !== 'false') {
+      return res.status(400).json({ error: "done must be 'true' or 'false'" });
+    }
+    res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip).populate('owner'));
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
   }
-  if (done !== 'true' && done !== 'false') {
-    return res.status(400).json({ error: "done must be 'true' or 'false'" });
-  }
-  res.json(await Task.find({ done }).sort(sort).limit(limit).skip(skip).populate('owner'));
 });
 
 // Get one task by id
 router.get('/:id', async (req, res) => {
-  const task = await Task.findById(req.params.id).populate('owner');
-  if (!task) {
-    return res.status(404).json({ error: 'Task not found' });
+  try {
+    const task = await Task.findById(req.params.id).populate('owner');
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+    res.json(task);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
   }
-  res.json(task);
 });
 
 // Create a task from the request body
@@ -52,8 +76,20 @@ router.post('/', async (req, res) => {
   if (trimmedLength > 200) {
     return res.status(400).json({ error: 'Title must be 200 characters or fewer' });
   }
-  const task = await Task.create({ title: title.trim(), owner });
-  res.status(201).json(task);
+  try {
+    const task = await Task.create({ title: title.trim(), owner });
+    res.status(201).json(task);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
+  }
 });
 
 // Update a task by id
@@ -74,23 +110,47 @@ router.put('/:id', async (req, res) => {
   const update = {};
   if (title !== undefined) update.title = title.trim();
   if (typeof done === 'boolean') update.done = done;
-  const task = await Task.findByIdAndUpdate(req.params.id, update, {
-    returnDocument: 'after',
-    runValidators: true,
-  });
-  if (!task) {
-    return res.status(404).json({ error: 'Task not found' });
+  try {
+    const task = await Task.findByIdAndUpdate(req.params.id, update, {
+      returnDocument: 'after',
+      runValidators: true,
+    });
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+    res.json(task);
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
   }
-  res.json(task);
 });
 
 // Delete a task by id
 router.delete('/:id', async (req, res) => {
-  const task = await Task.findByIdAndDelete(req.params.id);
-  if (!task) {
-    return res.status(404).json({ error: 'Task not found' });
+  try {
+    const task = await Task.findByIdAndDelete(req.params.id);
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+    res.json({ message: 'Task deleted', task });
+  } catch (err) {
+    if (err.name === 'ValidationError') {
+      const message = Object.values(err.errors).map((e) => e.message).join(', ');
+      return res.status(400).json({ error: message });
+    }
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    res.status(500).json({ error: 'Something went wrong' });
   }
-  res.json({ message: 'Task deleted', task });
 });
 
 export default router;
