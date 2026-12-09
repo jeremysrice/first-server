@@ -1,15 +1,28 @@
 import express from 'express';
+import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
 const router = express.Router();
 
+// 5 requests per IP per minute. Each route gets its own limiter,
+// so signup and login attempts are counted separately.
+const authLimiterOptions = {
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many attempts. Please wait a minute and try again.' },
+};
+const signupLimiter = rateLimit(authLimiterOptions);
+const loginLimiter = rateLimit(authLimiterOptions);
+
 // Simple email shape check: something@something.something, no spaces
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Sign up a new user
-router.post('/signup', async (req, res) => {
+router.post('/signup', signupLimiter, async (req, res) => {
   // Take only these three fields; anything else in the body (like role) is ignored
   const { email, password, name } = req.body ?? {};
 
@@ -69,7 +82,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // Log in with email and password, and get back a JWT
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = req.body ?? {};
 
   // Strings only: this also stops objects like { "$gt": "" } reaching the query
