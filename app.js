@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import tasksRouter from './routes/tasks.js';
 import usersRouter from './routes/users.js';
 import authRouter from './routes/auth.js';
+import { UPLOADS_DIR } from './services/storage.js';
 
 // Only the frontend's origin may call this API from a browser.
 // CLIENT_URL is read on each request, not when this file loads: server.js
@@ -22,6 +23,14 @@ app.use(morgan('dev'));
 app.use(requestTimer);
 app.use(cors(corsOptions));
 app.use(express.json());
+
+// Serves uploaded files at /uploads/<name>. nosniff makes browsers trust the
+// file's image type instead of guessing, so an upload can't run as a web page.
+app.use('/uploads', express.static(UPLOADS_DIR, {
+  setHeaders(res) {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+  },
+}));
 
 app.get('/api/hello', (req, res) => {
   res.json({ message: 'hello' });

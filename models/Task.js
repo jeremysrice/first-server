@@ -28,6 +28,9 @@ const taskSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    imageUrl: {
+      type: String,
+    },
   },
   { timestamps: true }
 );
