@@ -4,6 +4,27 @@ import { requireAuth } from '../middleware/auth.js';
 
 const router = express.Router();
 
+// Runs before PUT and DELETE: 404 if the task doesn't exist, 403 if it
+// belongs to someone else. Only then does the route's handler run.
+async function requireTaskOwner(req, res, next) {
+  try {
+    const task = await Task.findById(req.params.id).select('owner');
+    if (!task) {
+      return res.status(404).json({ error: 'Task not found' });
+    }
+    if (task.owner?.toString() !== req.user.sub) {
+      return res.status(403).json({ error: 'Not allowed' });
+    }
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({ error: 'Invalid ID format' });
+    }
+    console.error(err);
+    return res.status(500).json({ error: 'Something went wrong' });
+  }
+  next();
+}
+
 // In-memory data store; resets every time the server restarts
 let tasks = [
   { id: 1, title: 'Buy groceries', done: false },
@@ -99,7 +120,7 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // Update a task by id
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, requireTaskOwner, async (req, res) => {
   const { title, done } = req.body ?? {};
   if (title !== undefined) {
     if (typeof title !== 'string') {
@@ -139,7 +160,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 });
 
 // Delete a task by id
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireTaskOwner, async (req, res) => {
   try {
     const task = await Task.findByIdAndDelete(req.params.id);
     if (!task) {
